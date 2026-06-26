@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',sans-serif}
+  :root{--clay:#8B4513;--clay-light:#D2691E;--clay-pale:#FFF3E0;--clay-dark:#5D2E0C;--cream:#FFFDF7;--text:#2C1810;--muted:#8D6E63;--border:#E0CEC0;--green:#2E7D32;--red:#C62828}
+  body{background:var(--cream);color:var(--text);min-height:100vh}
+  .hidden{display:none!important}
+  .page{min-height:100vh}
+  /* TOAST */
+  #toast{position:fixed;top:20px;right:20px;background:#333;color:#fff;padding:12px 20px;border-radius:8px;z-index:9999;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none}
+  #toast.show{opacity:1}
+  /* AUTH PAGES */
+  .auth-bg{background:linear-gradient(135deg,#8B4513 0%,#D2691E 50%,#A0522D 100%);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+  .auth-card{background:#fff;border-radius:20px;padding:40px;width:100%;max-width:440px;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+  .auth-logo{text-align:center;margin-bottom:30px}
+  .auth-logo h1{font-size:28px;color:var(--clay);font-weight:800;letter-spacing:-1px}
+  .auth-logo p{color:var(--muted);font-size:14px;margin-top:4px}
+  .auth-card h2{font-size:22px;font-weight:700;margin-bottom:6px;color:var(--text)}
+  .auth-card .sub{color:var(--muted);font-size:14px;margin-bottom:24px}
+  .form-group{margin-bottom:18px}
+  .form-group label{display:block;font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px}
+  .form-group input{width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:10px;font-size:15px;outline:none;transition:border .2s;background:#FAFAFA}
+  .form-group input:focus{border-color:var(--clay);background:#fff}
+  .btn-primary{width:100%;padding:13px;background:var(--clay);color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;transition:background .2s,transform .1s}
+  .btn-primary:hover{background:var(--clay-dark)}
+  .btn-primary:active{transform:scale(.98)}
+  .auth-link{text-align:center;margin-top:18px;font-size:14px;color:var(--muted)}
+  .auth-link a{color:var(--clay);cursor:pointer;font-weight:600;text-decoration:none}
+  .otp-inputs{display:flex;gap:10px;justify-content:center;margin:20px 0}
+  .otp-inputs input{width:48px;height:54px;text-align:center;font-size:22px;font-weight:700;border:2px solid var(--border);border-radius:10px;outline:none}
+  .otp-inputs input:focus{border-color:var(--clay)}
+  .otp-timer{text-align:center;font-size:13px;color:var(--muted);margin-bottom:16px}
+  .resend{color:var(--clay);cursor:pointer;font-weight:600}
+  /* HEADER */
+  .header{background:#fff;border-bottom:2px solid var(--clay-pale);position:sticky;top:0;z-index:100}
+  .header-top{background:var(--clay);color:#fff;text-align:center;padding:6px;font-size:12px;font-weight:500;letter-spacing:.5px}
+  .header-main{display:flex;align-items:center;gap:16px;padding:0 20px;height:64px;max-width:1200px;margin:0 auto}
+  .logo{font-size:22px;font-weight:900;color:var(--clay);letter-spacing:-1px;cursor:pointer;white-space:nowrap}
+  .logo span{color:var(--clay-light)}
+  .search-bar{flex:1;display:flex;border:2px solid var(--clay);border-radius:8px;overflow:hidden;max-width:600px}
+  .search-bar input{flex:1;padding:10px 14px;border:none;outline:none;font-size:14px}
+  .search-bar button{background:var(--clay);color:#fff;border:none;padding:0 18px;cursor:pointer;font-size:18px}
+  .header-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
+  .profile-btn{display:flex;align-items:center;gap:8px;cursor:pointer;padding:6px 12px;border-radius:8px;transition:background .15s;border:none;background:none}
+  .profile-btn:hover{background:var(--clay-pale)}
+  .avatar{width:36px;height:36px;background:var(--clay);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:15px}
+  .cart-btn{position:relative;background:none;border:none;cursor:pointer;padding:6px 10px;border-radius:8px}
+  .cart-btn:hover{background:var(--clay-pale)}
+  .cart-count{position:absolute;top:0;right:0;background:var(--red);color:#fff;border-radius:50%;width:18px;height:18px;font-size:11px;display:flex;align-items:center;justify-content:center;font-weight:700}
+  .nav-bar{background:var(--clay-pale);border-bottom:1px solid var(--border)}
+  .nav-bar ul{display:flex;gap:0;padding:0 20px;max-width:1200px;margin:0 auto;list-style:none;overflow-x:auto}
+  .nav-bar li a{display:block;padding:10px 16px;font-size:13px;font-weight:600;color:var(--clay-dark);text-decoration:none;white-space:nowrap;transition:background .15s}
+  .nav-bar li a:hover{background:rgba(139,69,19,.1);border-radius:6px}
+  /* HERO BANNER */
+  .hero{background:linear-gradient(135deg,var(--clay) 0%,var(--clay-light) 100%);color:#fff;padding:50px 20px;text-align:center}
+  .hero h2{font-size:42px;font-weight:900;letter-spacing:-2px;margin-bottom:12px}
+  .hero p{font-size:16px;opacity:.9;max-width:500px;margin:0 auto 24px}
+  .hero-btn{background:#fff;color:var(--clay);border:none;padding:13px 32px;border-radius:30px;font-size:16px;font-weight:700;cursor:pointer}
+  /* PRODUCTS */
+  .section-title{font-size:22px;font-weight:800;color:var(--text);margin-bottom:20px;padding-bottom:8px;border-bottom:3px solid var(--clay)}
+  .products-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:20px}
+  .product-card{background:#fff;border-radius:14px;overflow:hidden;border:1.5px solid var(--border);transition:transform .2s,box-shadow .2s;cursor:pointer}
+  .product-card:hover{transform:translateY(-4px);box-shadow:0 12px 30px rgba(139,69,19,.15)}
+  .product-img{width:100%;height:180px;object-fit:cover;background:var(--clay-pale);display:flex;align-items:center;justify-content:center;font-size:64px}
+  .product-info{padding:14px}
+  .product-name{font-size:14px;font-weight:700;color:var(--text);margin-bottom:4px}
+  .product-rating{font-size:12px;color:#F57F17;margin-bottom:6px}
+  .product-price{display:flex;align-items:center;gap:8px}
+  .price-now{font-size:18px;font-weight:800;color:var(--clay-dark)}
+  .price-was{font-size:13px;color:var(--muted);text-decoration:line-through}
+  .discount{font-size:12px;color:var(--green);font-weight:700}
+  .add-cart-btn{width:100%;margin-top:10px;padding:8px;background:var(--clay-pale);border:1.5px solid var(--clay);color:var(--clay-dark);border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;transition:all .2s}
+  .add-cart-btn:hover{background:var(--clay);color:#fff}
+  /* PRODUCT DETAIL */
+  .product-detail{display:grid;grid-template-columns:1fr 1fr;gap:40px;padding:30px 0;max-width:900px}
+  .detail-img{width:100%;border-radius:16px;height:360px;display:flex;align-items:center;justify-content:center;font-size:120px;background:var(--clay-pale);border:2px solid var(--border)}
+  .detail-name{font-size:26px;font-weight:800;margin-bottom:10px}
+  .detail-rating{color:#F57F17;margin-bottom:12px;font-size:15px}
+  .detail-price-row{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+  .detail-price{font-size:34px;font-weight:900;color:var(--clay-dark)}
+  .detail-price-was{font-size:18px;color:var(--muted);text-decoration:line-through}
+  .detail-discount{background:#E8F5E9;color:var(--green);padding:4px 10px;border-radius:20px;font-weight:700;font-size:14px}
+  .detail-desc{color:var(--muted);line-height:1.7;margin-bottom:20px;font-size:15px}
+  .qty-row{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+  .qty-btn{width:34px;height:34px;border:1.5px solid var(--border);background:#fff;border-radius:8px;cursor:pointer;font-size:18px;font-weight:700;color:var(--clay)}
+  .qty-val{font-size:18px;font-weight:700;min-width:30px;text-align:center}
+  .btn-add-cart{flex:1;padding:13px;background:var(--clay-light);color:#fff;border:none;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer;transition:background .2s}
+  .btn-buy{flex:1;padding:13px;background:var(--clay);color:#fff;border:none;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer}
+  .action-btns{display:flex;gap:12px}
+  /* CART */
+  .cart-item{display:flex;align-items:center;gap:16px;padding:16px;background:#fff;border-radius:12px;border:1.5px solid var(--border);margin-bottom:12px}
+  .cart-emoji{font-size:40px;width:60px;height:60px;display:flex;align-items:center;justify-content:center;background:var(--clay-pale);border-radius:10px}
+  .cart-details{flex:1}
+  .cart-name{font-weight:700;font-size:15px}
+  .cart-price{color:var(--clay-dark);font-weight:800;font-size:18px;margin-top:4px}
+  .cart-qty{display:flex;align-items:center;gap:8px;margin-top:8px}
+  .cart-remove{color:var(--red);cursor:pointer;font-size:12px;font-weight:600;border:none;background:none}
+  .order-summary{background:#fff;border-radius:14px;border:1.5px solid var(--border);padding:20px;position:sticky;top:80px}
+  .order-summary h3{font-size:18px;font-weight:800;margin-bottom:16px;padding-bottom:12px;border-bottom:1.5px solid var(--border)}
+  .summary-row{display:flex;justify-content:space-between;font-size:14px;margin-bottom:10px;color:var(--muted)}
+  .summary-total{display:flex;justify-content:space-between;font-size:18px;font-weight:800;padding-top:12px;border-top:2px solid var(--text);margin-top:8px}
+  /* PAYMENT */
+  .payment-card{background:#fff;border-radius:16px;border:1.5px solid var(--border);padding:24px;margin-bottom:20px}
+  .payment-card h3{font-size:16px;font-weight:800;margin-bottom:16px;color:var(--text)}
+  .payment-option{display:flex;align-items:center;gap:12px;padding:12px;border:1.5px solid var(--border);border-radius:10px;margin-bottom:10px;cursor:pointer;transition:border .2s}
+  .payment-option:hover,.payment-option.active{border-color:var(--clay);background:var(--clay-pale)}
+  .payment-option input{accent-color:var(--clay)}
+  .card-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+  /* PROFILE DROPDOWN */
+  .profile-dropdown{position:absolute;top:74px;right:20px;background:#fff;border-radius:14px;border:1.5px solid var(--border);box-shadow:0 12px 40px rgba(0,0,0,.15);min-width:260px;z-index:200;overflow:hidden}
+  .profile-header{background:var(--clay);color:#fff;padding:20px}
+  .profile-avatar-lg{width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;margin-bottom:10px}
+  .profile-dropdown-name{font-size:16px;font-weight:700}
+  .profile-dropdown-email{font-size:13px;opacity:.85}
+  .profile-menu a{display:flex;align-items:center;gap:12px;padding:13px 20px;font-size:14px;color:var(--text);text-decoration:none;border-bottom:1px solid var(--border);transition:background .15s;cursor:pointer}
+  .profile-menu a:hover{background:var(--clay-pale)}
+  .profile-menu a span.icon{font-size:18px}
+  .logout-btn{color:var(--red)!important;font-weight:700}
+  /* CONTAINERS */
+  .container{max-width:1200px;margin:0 auto;padding:0 20px}
+  .main-content{padding:30px 20px;max-width:1200px;margin:0 auto}
+  .page-title{font-size:26px;font-weight:800;margin-bottom:24px;color:var(--text)}
+  .cart-layout{display:grid;grid-template-columns:1fr 340px;gap:24px}
+  .payment-layout{display:grid;grid-template-columns:1fr 340px;gap:24px}
+  .breadcrumb{font-size:13px;color:var(--muted);margin-bottom:20px}
+  .breadcrumb span{cursor:pointer;color:var(--clay)}
+  .success-page{text-align:center;padding:60px 20px}
+  .success-icon{font-size:80px;margin-bottom:20px}
+  .empty-state{text-align:center;padding:60px 20px;color:var(--muted)}
+  .empty-state .big-emoji{font-size:70px;margin-bottom:16px}
+  .badge{background:var(--clay-pale);color:var(--clay-dark);padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700;display:inline-block}
+  .orders-list{display:flex;flex-direction:column;gap:12px}
+  .order-card{background:#fff;border-radius:12px;border:1.5px solid var(--border);padding:16px}
+  .order-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .status-badge{padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700}
+  .status-processing{background:#FFF3E0;color:#E65100}
+  .status-delivered{background:#E8F5E9;color:var(--green)}
+  .categories{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;margin-bottom:28px}
+  .cat-btn{background:#fff;border:1.5px solid var(--border);padding:8px 18px;border-radius:20px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .2s}
+  .cat-btn:hover,.cat-btn.active{background:var(--clay);color:#fff;border-color:var(--clay)}
+  @media(max-width:700px){
+    .product-detail{grid-template-columns:1fr}
+    .cart-layout,.payment-layout{grid-template-columns:1fr}
+    .products-grid{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+<div id="toast"></div>
+
+<!-- LOGIN PAGE -->
+<div id="page-login" class="page">
+  <div class="auth-bg">
+    <div class="auth-card">
+      <div class="auth-logo"><h1>🏺 P-EARTHY ARTS</h1><p>Handcrafted pottery marketplace</p></div>
+      <h2>Welcome back</h2>
+      <p class="sub">Sign in to your account</p>
+      <div class="form-group"><label>Full name</label><input type="text" id="login-name" placeholder="Your name"></div>
+      <div class="form-group"><label>Email address</label><input type="email" id="login-email" placeholder="you@email.com"></div>
+      <div class="form-group"><label>Password</label><input type="password" id="login-pwd" placeholder="Enter password"></div>
+      <button class="btn-primary" onclick="doLogin()">Continue with OTP</button>
+      <div class="auth-link">New here? <a onclick="showPage('register')">Create account</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- REGISTER PAGE -->
+<div id="page-register" class="page hidden">
+  <div class="auth-bg">
+    <div class="auth-card">
+      <div class="auth-logo"><h1>🏺 P-EARTHY ARTS</h1><p>Handcrafted pottery marketplace</p></div>
+      <h2>Create account</h2>
+      <p class="sub">Join thousands of pottery lovers</p>
+      <div class="form-group"><label>Full name</label><input type="text" id="reg-name" placeholder="Your full name"></div>
+      <div class="form-group"><label>Email address</label><input type="email" id="reg-email" placeholder="you@email.com"></div>
+      <div class="form-group"><label>Password</label><input type="password" id="reg-pwd" placeholder="Min 6 characters"></div>
+      <div class="form-group"><label>Phone number</label><input type="tel" id="reg-phone" placeholder="+91 9999999999"></div>
+      <button class="btn-primary" onclick="doRegister()">Create Account & Send OTP</button>
+      <div class="auth-link">Already have an account? <a onclick="showPage('login')">Sign in</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- OTP PAGE -->
+<div id="page-otp" class="page hidden">
+  <div class="auth-bg">
+    <div class="auth-card" style="max-width:400px">
+      <div class="auth-logo"><h1>🏺 P-EARTHY ARTS</h1></div>
+      <h2 style="text-align:center">Verify your email</h2>
+      <p class="sub" style="text-align:center">We sent a 6-digit OTP to <strong id="otp-email-display"></strong></p>
+      <div class="otp-inputs">
+        <input type="text" maxlength="1" class="otp-digit" id="otp0" oninput="otpMove(this,0)">
+        <input type="text" maxlength="1" class="otp-digit" id="otp1" oninput="otpMove(this,1)">
+        <input type="text" maxlength="1" class="otp-digit" id="otp2" oninput="otpMove(this,2)">
+        <input type="text" maxlength="1" class="otp-digit" id="otp3" oninput="otpMove(this,3)">
+        <input type="text" maxlength="1" class="otp-digit" id="otp4" oninput="otpMove(this,4)">
+        <input type="text" maxlength="1" class="otp-digit" id="otp5" oninput="otpMove(this,5)">
+      </div>
+      <div class="otp-timer">OTP valid for <span id="otp-time">5:00</span> · <span class="resend" onclick="resendOTP()">Resend</span></div>
+      <button class="btn-primary" onclick="verifyOTP()">Verify & Login</button>
+      <div class="auth-link"><a onclick="showPage('login')">← Back to login</a></div>
+      <p style="margin-top:14px;text-align:center;font-size:12px;color:#aaa;background:#f9f9f9;padding:8px;border-radius:6px">Demo OTP: <strong id="demo-otp"></strong></p>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="page-app" class="page hidden">
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-top">🚚 Free delivery on orders above ₹999 | Handcrafted with Love | 100% Authentic Pottery</div>
+    <div class="header-main container">
+      <div class="logo" onclick="goHome()">🏺 P-<span>EARTHY</span> ARTS</div>
+      <div class="search-bar">
+        <input type="text" id="search-input" placeholder="Search for pottery, bowls, vases..." oninput="searchProducts()">
+        <button>🔍</button>
+      </div>
+      <div class="header-actions">
+        <button class="cart-btn" onclick="showPage('cart')">
+          🛒
+          <span class="cart-count" id="cart-badge">0</span>
+        </button>
+        <div style="position:relative">
+          <button class="profile-btn" onclick="toggleProfile()">
+            <div class="avatar" id="header-avatar">U</div>
+            <span style="font-size:13px;font-weight:600;color:#333" id="header-name">User</span>
+            <span style="font-size:11px">▼</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="nav-bar">
+      <div class="container"><ul>
+        <li><a onclick="goHome()">Home</a></li>
+        <li><a onclick="filterCat('Bowls')">Bowls</a></li>
+        <li><a onclick="filterCat('Vases')">Vases</a></li>
+        <li><a onclick="filterCat('Mugs')">Mugs</a></li>
+        <li><a onclick="filterCat('Plates')">Plates</a></li>
+        <li><a onclick="filterCat('Pots')">Pots & Planters</a></li>
+        <li><a onclick="filterCat('Decor')">Decorative</a></li>
+        <li><a onclick="showPage('orders')">My Orders</a></li>
+      </ul></div>
+    </div>
+  </div>
+
+  <!-- PROFILE DROPDOWN -->
+  <div class="profile-dropdown hidden" id="profile-dropdown">
+    <div class="profile-header">
+      <div class="profile-avatar-lg" id="pd-avatar">U</div>
+      <div class="profile-dropdown-name" id="pd-name">User</div>
+      <div class="profile-dropdown-email" id="pd-email">email@example.com</div>
+    </div>
+    <div class="profile-menu">
+      <a onclick="showPage('profile')"><span class="icon">👤</span> My Profile</a>
+      <a onclick="showPage('orders')"><span class="icon">📦</span> My Orders</a>
+      <a onclick="showPage('cart')"><span class="icon">🛒</span> My Cart</a>
+      <a onclick="alert('Address feature coming soon!')"><span class="icon">📍</span> Saved Addresses</a>
+      <a onclick="logout()" class="logout-btn"><span class="icon">🚪</span> Logout</a>
+    </div>
+  </div>
+
+  <!-- HOME PAGE -->
+  <div id="section-home">
+    <div class="hero">
+      <h2>P-EARTHY ARTS</h2>
+      <p>Discover unique handcrafted pottery made by local artisans across India</p>
+      <button class="hero-btn" onclick="document.getElementById('products-section').scrollIntoView({behavior:'smooth'})">Shop Now →</button>
+    </div>
+    <!-- OFFERS STRIP -->
+    <div style="background:var(--clay-pale);padding:16px 20px;border-bottom:1px solid var(--border)">
+      <div class="container" style="display:flex;gap:30px;overflow-x:auto">
+        <div style="text-align:center;min-width:120px"><div style="font-size:28px">🏺</div><div style="font-size:12px;font-weight:700;color:var(--clay-dark)">Handmade</div></div>
+        <div style="text-align:center;min-width:120px"><div style="font-size:28px">🚚</div><div style="font-size:12px;font-weight:700;color:var(--clay-dark)">Free Delivery</div></div>
+        <div style="text-align:center;min-width:120px"><div style="font-size:28px">↩️</div><div style="font-size:12px;font-weight:700;color:var(--clay-dark)">Easy Returns</div></div>
+        <div style="text-align:center;min-width:120px"><div style="font-size:28px">⭐</div><div style="font-size:12px;font-weight:700;color:var(--clay-dark)">Top Rated</div></div>
+        <div style="text-align:center;min-width:120px"><div style="font-size:28px">🔒</div><div style="font-size:12px;font-weight:700;color:var(--clay-dark)">Secure Pay</div></div>
+      </div>
+    </div>
+    <!-- PRODUCTS SECTION -->
+    <div class="main-content" id="products-section">
+      <div class="categories" id="cat-filter">
+        <button class="cat-btn active" onclick="filterCat('all',this)">All</button>
+        <button class="cat-btn" onclick="filterCat('Bowls',this)">🥣 Bowls</button>
+        <button class="cat-btn" onclick="filterCat('Vases',this)">🏺 Vases</button>
+        <button class="cat-btn" onclick="filterCat('Mugs',this)">☕ Mugs</button>
+        <button class="cat-btn" onclick="filterCat('Plates',this)">🍽️ Plates</button>
+        <button class="cat-btn" onclick="filterCat('Pots',this)">🪴 Pots</button>
+        <button class="cat-btn" onclick="filterCat('Decor',this)">✨ Decor</button>
+      </div>
+      <div class="section-title" id="section-heading">🏺 Featured Pottery</div>
+      <div class="products-grid" id="products-grid"></div>
+    </div>
+  </div>
+
+  <!-- PRODUCT DETAIL PAGE -->
+  <div id="section-product" class="hidden main-content">
+    <div class="breadcrumb"><span onclick="goHome()">Home</span> › <span id="detail-cat"></span> › <span id="detail-breadcrumb-name"></span></div>
+    <div class="product-detail">
+      <div>
+        <div class="detail-img" id="detail-img"></div>
+        <div style="display:flex;gap:10px;margin-top:12px" id="thumb-row"></div>
+      </div>
+      <div>
+        <div style="margin-bottom:8px"><span class="badge" id="detail-cat-badge"></span></div>
+        <div class="detail-name" id="detail-name"></div>
+        <div class="detail-rating" id="detail-rating"></div>
+        <div class="detail-price-row">
+          <div class="detail-price" id="detail-price"></div>
+          <div class="detail-price-was" id="detail-price-was"></div>
+          <div class="detail-discount" id="detail-discount"></div>
+        </div>
+        <p class="detail-desc" id="detail-desc"></p>
+        <div style="background:var(--clay-pale);padding:12px;border-radius:10px;margin-bottom:16px;font-size:14px">
+          <div>🚚 <strong>Free delivery</strong> by Tomorrow</div>
+          <div style="margin-top:4px">↩️ <strong>7-day</strong> easy return policy</div>
+          <div style="margin-top:4px">✅ <strong>Authenticity</strong> guaranteed</div>
+        </div>
+        <div class="qty-row">
+          <span style="font-size:14px;font-weight:600">Qty:</span>
+          <button class="qty-btn" onclick="changeQty(-1)">−</button>
+          <span class="qty-val" id="qty-display">1</span>
+          <button class="qty-btn" onclick="changeQty(1)">+</button>
+        </div>
+        <div class="action-btns">
+          <button class="btn-add-cart" onclick="addToCartDetail()">🛒 Add to Cart</button>
+          <button class="btn-buy" onclick="buyNow()">⚡ Buy Now</button>
+        </div>
+        <div style="margin-top:16px;padding:12px;border:1.5px solid var(--border);border-radius:10px;font-size:13px;color:var(--muted)">
+          <div>🏺 Made by certified artisan</div>
+          <div style="margin-top:4px">🌿 Eco-friendly clay material</div>
+          <div style="margin-top:4px">📦 Safely packed in recycled packaging</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CART PAGE -->
+  <div id="section-cart" class="hidden main-content">
+    <div class="page-title">🛒 My Cart</div>
+    <div class="cart-layout" id="cart-layout">
+      <div id="cart-items-list"></div>
+      <div id="cart-summary-box"></div>
+    </div>
+  </div>
+
+  <!-- PAYMENT PAGE -->
+  <div id="section-payment" class="hidden main-content">
+    <div class="page-title">💳 Secure Checkout</div>
+    <div class="breadcrumb"><span onclick="showPage('cart')">Cart</span> › Payment</div>
+    <div class="payment-layout">
+      <div>
+        <div class="payment-card">
+          <h3>📍 Delivery Address</h3>
+          <div class="form-group"><label>Full Name</label><input type="text" id="pay-name" placeholder="Recipient name"></div>
+          <div class="form-group"><label>Mobile Number</label><input type="tel" id="pay-phone" placeholder="+91 9999999999"></div>
+          <div class="form-group"><label>Address</label><input type="text" id="pay-addr" placeholder="House no., Street, Area"></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div class="form-group"><label>City</label><input type="text" id="pay-city" placeholder="City"></div>
+            <div class="form-group"><label>Pincode</label><input type="text" id="pay-pin" placeholder="600001"></div>
+          </div>
+        </div>
+        <div class="payment-card">
+          <h3>💳 Payment Method</h3>
+          <div class="payment-option active" onclick="selectPayment(this,'upi')">
+            <input type="radio" name="pay" checked> <span style="font-size:18px">📱</span> <div><div style="font-weight:700">UPI</div><div style="font-size:12px;color:var(--muted)">GPay, PhonePe, Paytm</div></div>
+          </div>
+          <div id="upi-field" style="margin-bottom:10px"><div class="form-group" style="margin-bottom:0"><label>UPI ID</label><input type="text" placeholder="yourname@upi"></div></div>
+          <div class="payment-option" onclick="selectPayment(this,'card')">
+            <input type="radio" name="pay"> <span style="font-size:18px">💳</span> <div><div style="font-weight:700">Credit / Debit Card</div><div style="font-size:12px;color:var(--muted)">Visa, Mastercard, RuPay</div></div>
+          </div>
+          <div id="card-fields" class="hidden">
+            <div class="form-group"><label>Card Number</label><input type="text" placeholder="1234 5678 9012 3456" maxlength="19"></div>
+            <div class="card-fields">
+              <div class="form-group"><label>Expiry</label><input type="text" placeholder="MM/YY" maxlength="5"></div>
+              <div class="form-group"><label>CVV</label><input type="password" placeholder="•••" maxlength="3"></div>
+            </div>
+          </div>
+          <div class="payment-option" onclick="selectPayment(this,'cod')">
+            <input type="radio" name="pay"> <span style="font-size:18px">💵</span> <div><div style="font-weight:700">Cash on Delivery</div><div style="font-size:12px;color:var(--muted)">Pay when delivered</div></div>
+          </div>
+          <div class="payment-option" onclick="selectPayment(this,'netbanking')">
+            <input type="radio" name="pay"> <span style="font-size:18px">🏦</span> <div><div style="font-weight:700">Net Banking</div><div style="font-size:12px;color:var(--muted)">All major banks supported</div></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="order-summary" id="payment-summary"></div>
+        <div style="margin-top:12px;text-align:center;font-size:12px;color:var(--muted)">🔒 256-bit SSL encrypted secure payment</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ORDER SUCCESS PAGE -->
+  <div id="section-success" class="hidden">
+    <div class="success-page">
+      <div class="success-icon">✅</div>
+      <h2 style="font-size:28px;font-weight:800;margin-bottom:12px">Order Confirmed!</h2>
+      <p style="color:var(--muted);margin-bottom:8px">Your order has been placed successfully.</p>
+      <p style="color:var(--muted);margin-bottom:24px">Order ID: <strong id="order-id-display"></strong></p>
+      <div style="background:var(--clay-pale);border-radius:14px;padding:20px;max-width:400px;margin:0 auto 24px;text-align:left">
+        <div style="font-weight:700;margin-bottom:12px">📦 What happens next?</div>
+        <div style="font-size:14px;color:var(--muted);line-height:1.8">
+          ✅ Order confirmed & artisan notified<br>
+          🏺 Item handcrafted & quality checked<br>
+          🚚 Dispatched within 2-3 business days<br>
+          🏠 Delivered in 5-7 days
+        </div>
+      </div>
+      <button class="btn-primary" style="max-width:200px;margin:0 auto" onclick="goHome()">Continue Shopping</button>
+      <div style="margin-top:12px"><a style="color:var(--clay);cursor:pointer;font-size:14px" onclick="showPage('orders')">View My Orders →</a></div>
+    </div>
+  </div>
+
+  <!-- ORDERS PAGE -->
+  <div id="section-orders" class="hidden main-content">
+    <div class="page-title">📦 My Orders</div>
+    <div id="orders-list-container"></div>
+  </div>
+
+  <!-- PROFILE PAGE -->
+  <div id="section-profile" class="hidden main-content">
+    <div class="page-title">👤 My Profile</div>
+    <div style="display:grid;grid-template-columns:300px 1fr;gap:24px">
+      <div class="payment-card" style="text-align:center">
+        <div style="width:90px;height:90px;border-radius:50%;background:var(--clay);display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:800;color:#fff;margin:0 auto 16px" id="profile-avatar-lg">U</div>
+        <div style="font-size:20px;font-weight:800" id="profile-name-lg"></div>
+        <div style="color:var(--muted);font-size:14px;margin-top:4px" id="profile-email-lg"></div>
+        <div style="margin-top:16px"><span class="badge">🏺 Pottery Enthusiast</span></div>
+        <div style="margin-top:20px;font-size:13px;color:var(--muted)">Member since 2024</div>
+      </div>
+      <div>
+        <div class="payment-card">
+          <h3>Personal Information</h3>
+          <div class="form-group"><label>Full Name</label><input type="text" id="edit-name"></div>
+          <div class="form-group"><label>Email</label><input type="email" id="edit-email" readonly style="background:#f5f5f5"></div>
+          <div class="form-group"><label>Phone</label><input type="tel" id="edit-phone"></div>
+          <div class="form-group"><label>Address</label><input type="text" id="edit-address" placeholder="Add your address"></div>
+          <button class="btn-primary" style="max-width:180px" onclick="saveProfile()">Save Changes</button>
+        </div>
+        <div class="payment-card" style="margin-top:16px">
+          <h3>📊 Account Stats</h3>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+            <div style="text-align:center;padding:16px;background:var(--clay-pale);border-radius:10px">
+              <div style="font-size:28px;font-weight:800;color:var(--clay-dark)" id="stat-orders">0</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:4px">Orders</div>
+            </div>
+            <div style="text-align:center;padding:16px;background:var(--clay-pale);border-radius:10px">
+              <div style="font-size:28px;font-weight:800;color:var(--clay-dark)" id="stat-items">0</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:4px">Items Bought</div>
+            </div>
+            <div style="text-align:center;padding:16px;background:var(--clay-pale);border-radius:10px">
+              <div style="font-size:28px;font-weight:800;color:var(--clay-dark)" id="stat-spent">₹0</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:4px">Total Spent</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============== DATABASE (localStorage) ==============
+const DB = {
+  get: (k) => { try { return JSON.parse(localStorage.getItem('pearthy_'+k)) } catch(e) { return null } },
+  set: (k,v) => localStorage.setItem('pearthy_'+k, JSON.stringify(v)),
+  del: (k) => localStorage.removeItem('pearthy_'+k)
+}
+
+// ============== PRODUCTS DATA ==============
+const PRODUCTS = [
+  {id:1, name:'Handpainted Blue Pottery Bowl', cat:'Bowls', emoji:'🥣', price:899, mrp:1499, desc:'Beautifully handpainted Jaipur blue pottery bowl. Perfect for serving salads or as a decorative piece. Made with traditional rajasthani clay techniques.', rating:4.5, reviews:128, seller:'Jaipur Artisans'},
+  {id:2, name:'Terracotta Vase with Etching', cat:'Vases', emoji:'🏺', price:1299, mrp:1999, desc:'Elegant terracotta vase with intricate hand-etched floral patterns. Each piece is unique, crafted by master potters from Khurja, UP.', rating:4.7, reviews:89, seller:'Khurja Crafts'},
+  {id:3, name:'Ceramic Coffee Mug Set (2pcs)', cat:'Mugs', emoji:'☕', price:649, mrp:999, desc:'Set of 2 ceramic coffee mugs with earthy glazed finish. Microwave and dishwasher safe. Holds 350ml each. Perfect for your morning chai or coffee.', rating:4.3, reviews:214, seller:'Mumbai Ceramics'},
+  {id:4, name:'Hand-thrown Dinner Plate Set', cat:'Plates', emoji:'🍽️', price:1799, mrp:2499, desc:'Set of 4 beautiful hand-thrown dinner plates with natural clay color and smooth finish. Food safe, lead-free glaze. Perfect for artisanal dining.', rating:4.6, reviews:67, seller:'Chennai Pottery Co.'},
+  {id:5, name:'Terracotta Planter (Large)', cat:'Pots', emoji:'🪴', price:549, mrp:799, desc:'Large terracotta planter perfect for indoor and outdoor plants. Natural drainage hole included. Eco-friendly unglazed terracotta from Tamil Nadu.', rating:4.4, reviews:302, seller:'TN Terracotta'},
+  {id:6, name:'Decorative Hanging Pottery', cat:'Decor', emoji:'🎋', price:1199, mrp:1799, desc:'Beautiful wall-hanging pottery piece with traditional motifs. Comes with jute rope for hanging. Adds a rustic charm to any room.', rating:4.8, reviews:45, seller:'Rajasthan Arts'},
+  {id:7, name:'Blue Glazed Soup Bowl', cat:'Bowls', emoji:'🫙', price:459, mrp:699, desc:'Deep soup bowl with stunning cobalt blue glaze. Holds 600ml. Perfect for soups, pasta, or cereals. Microwave safe and lead-free.', rating:4.2, reviews:88, seller:'Jaipur Artisans'},
+  {id:8, name:'Handmade Chakra Vase', cat:'Vases', emoji:'🌸', price:2199, mrp:3499, desc:'Premium handmade vase with traditional chakra wheel motifs. Stands 35cm tall. Perfect centerpiece for living room or dining table.', rating:4.9, reviews:32, seller:'Khurja Crafts'},
+  {id:9, name:'Matka Water Pot (2L)', cat:'Pots', emoji:'🪣', price:399, mrp:599, desc:'Traditional unglazed clay matka that keeps water naturally cool. Holds 2 liters. 100% natural clay from the Gangetic plains. Eco-friendly choice.', rating:4.5, reviews:445, seller:'Bihar Pottery'},
+  {id:10, name:'Pottery Mug with Handle', cat:'Mugs', emoji:'🫖', price:349, mrp:499, desc:'Rustic handmade pottery mug with comfortable handle. Natural earth-toned glaze. Holds 300ml. Perfect for artisan coffee lovers.', rating:4.1, reviews:167, seller:'Bengaluru Crafts'},
+  {id:11, name:'Decorative Clay Diya Set', cat:'Decor', emoji:'🪔', price:299, mrp:499, desc:'Set of 6 hand-painted decorative diyas. Perfect for festivals and home decoration. Each diya is unique with hand-painted designs.', rating:4.6, reviews:523, seller:'Varanasi Arts'},
+  {id:12, name:'Breakfast Plate Set (4pcs)', cat:'Plates', emoji:'🫓', price:1099, mrp:1599, desc:'Set of 4 compact breakfast plates with a beautiful speckled finish. Ideal for snacks, desserts, or breakfast. Oven safe up to 200°C.', rating:4.3, reviews:91, seller:'Pune Ceramics'},
+];
+
+// ============== APP STATE ==============
+let currentUser = null;
+let cart = [];
+let currentProduct = null;
+let currentQty = 1;
+let pendingOTP = null;
+let pendingUser = null;
+let otpTimer = null;
+let activePage = 'home';
+
+// ============== INIT ==============
+window.onload = () => {
+  currentUser = DB.get('current_user');
+  if (currentUser) {
+    cart = DB.get('cart_' + currentUser.email) || [];
+    enterApp();
+  } else {
+    showPage('login');
+  }
+};
+
+// ============== TOAST ==============
+function toast(msg, dur=3000) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), dur);
+}
+
+// ============== SHOW PAGE ==============
+function showPage(p) {
+  closeProfile();
+  if (!currentUser && !['login','register','otp'].includes(p)) { showPage('login'); return; }
+  document.querySelectorAll('.page').forEach(el => el.classList.add('hidden'));
+  document.getElementById('page-' + (p === 'home' || p === 'product' || p === 'cart' || p === 'payment' || p === 'success' || p === 'orders' || p === 'profile' ? 'app' : p)).classList.remove('hidden');
+  if (['home','product','cart','payment','success','orders','profile'].includes(p)) {
+    document.querySelectorAll('[id^="section-"]').forEach(el => el.classList.add('hidden'));
+    const sec = document.getElementById('section-' + p);
+    if (sec) sec.classList.remove('hidden');
+    if (p === 'home') renderProducts(PRODUCTS);
+    if (p === 'cart') renderCart();
+    if (p === 'orders') renderOrders();
+    if (p === 'profile') renderProfile();
+  }
+  activePage = p;
+}
+
+function goHome() { showPage('home'); }
+
+// ============== AUTH ==============
+function doLogin() {
+  const name = document.getElementById('login-name').value.trim();
+  const email = document.getElementById('login-email').value.trim();
+  const pwd = document.getElementById('login-pwd').value;
+  if (!name || !email || !pwd) { toast('Please fill all fields'); return; }
+  if (!email.includes('@')) { toast('Enter a valid email'); return; }
+  const users = DB.get('users') || {};
+  if (users[email] && users[email].password !== pwd) { toast('Wrong password'); return; }
+  if (!users[email]) { users[email] = {name, email, password:pwd, phone:'', address:''}; DB.set('users', users); }
+  pendingUser = users[email];
+  sendOTP(email);
+}
+
+function doRegister() {
+  const name = document.getElementById('reg-name').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const pwd = document.getElementById('reg-pwd').value;
+  const phone = document.getElementById('reg-phone').value.trim();
+  if (!name || !email || !pwd) { toast('Please fill all fields'); return; }
+  if (!email.includes('@')) { toast('Enter a valid email'); return; }
+  if (pwd.length < 6) { toast('Password must be at least 6 characters'); return; }
+  const users = DB.get('users') || {};
+  if (users[email]) { toast('Account already exists. Please login.'); showPage('login'); return; }
+  users[email] = {name, email, password:pwd, phone, address:''};
+  DB.set('users', users);
+  pendingUser = users[email];
+  sendOTP(email);
+}
+
+function sendOTP(email) {
+  const otp = Math.floor(100000 + Math.random() * 900000).toString();
+  pendingOTP = otp;
+  document.getElementById('otp-email-display').textContent = email;
+  document.getElementById('demo-otp').textContent = otp;
+  showPage('otp');
+  startOTPTimer();
+  toast('OTP sent to ' + email + ' (check demo below)');
+}
+
+function resendOTP() { if (pendingUser) sendOTP(pendingUser.email); }
+
+function startOTPTimer() {
+  clearInterval(otpTimer);
+  let secs = 300;
+  const el = document.getElementById('otp-time');
+  otpTimer = setInterval(() => {
+    secs--;
+    const m = Math.floor(secs/60), s = secs%60;
+    el.textContent = m+':'+(s<10?'0':'')+s;
+    if (secs <= 0) { clearInterval(otpTimer); el.textContent = 'Expired'; }
+  }, 1000);
+}
+
+function otpMove(el, idx) {
+  el.value = el.value.replace(/\D/,'');
+  if (el.value && idx < 5) document.getElementById('otp'+(idx+1)).focus();
+}
+
+function verifyOTP() {
+  const entered = [0,1,2,3,4,5].map(i => document.getElementById('otp'+i).value).join('');
+  if (entered.length < 6) { toast('Enter complete 6-digit OTP'); return; }
+  if (entered !== pendingOTP) { toast('Wrong OTP. Try again.'); return; }
+  clearInterval(otpTimer);
+  currentUser = pendingUser;
+  DB.set('current_user', currentUser);
+  cart = DB.get('cart_' + currentUser.email) || [];
+  toast('Welcome, ' + currentUser.name + '! 🎉');
+  enterApp();
+}
+
+function enterApp() {
+  showPage('home');
+  updateHeader();
+}
+
+function logout() {
+  closeProfile();
+  DB.del('current_user');
+  currentUser = null;
+  cart = [];
+  showPage('login');
+  toast('Logged out successfully');
+}
+
+function updateHeader() {
+  if (!currentUser) return;
+  const initials = currentUser.name.split(' ').map(n=>n[0]).join('').toUpperCase().slice(0,2);
+  document.getElementById('header-avatar').textContent = initials;
+  document.getElementById('header-name').textContent = currentUser.name.split(' ')[0];
+  document.getElementById('pd-avatar').textContent = initials;
+  document.getElementById('pd-name').textContent = currentUser.name;
+  document.getElementById('pd-email').textContent = currentUser.email;
+  updateCartBadge();
+}
+
+// ============== PROFILE DROPDOWN ==============
+function toggleProfile() {
+  const dd = document.getElementById('profile-dropdown');
+  dd.classList.toggle('hidden');
+}
+function closeProfile() {
+  document.getElementById('profile-dropdown') && document.getElementById('profile-dropdown').classList.add('hidden');
+}
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.profile-btn') && !e.target.closest('.profile-dropdown')) closeProfile();
+});
+
+// ============== PRODUCTS ==============
+function renderProducts(prods) {
+  const grid = document.getElementById('products-grid');
+  if (!prods.length) { grid.innerHTML='<div class="empty-state"><div class="big-emoji">🔍</div><p>No products found</p></div>'; return; }
+  grid.innerHTML = prods.map(p => `
+    <div class="product-card" onclick="openProduct(${p.id})">
+      <div class="product-img">${p.emoji}</div>
+      <div class="product-info">
+        <div class="product-name">${p.name}</div>
+        <div class="product-rating">${'★'.repeat(Math.floor(p.rating))}${'☆'.repeat(5-Math.floor(p.rating))} (${p.reviews})</div>
+        <div class="product-price">
+          <span class="price-now">₹${p.price.toLocaleString('en-IN')}</span>
+          <span class="price-was">₹${p.mrp.toLocaleString('en-IN')}</span>
+          <span class="discount">${Math.round((p.mrp-p.price)/p.mrp*100)}% off</span>
+        </div>
+        <button class="add-cart-btn" onclick="event.stopPropagation();addToCart(${p.id})">+ Add to Cart</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openProduct(id) {
+  currentProduct = PRODUCTS.find(p => p.id === id);
+  if (!currentProduct) return;
+  currentQty = 1;
+  const p = currentProduct;
+  document.getElementById('detail-name').textContent = p.name;
+  document.getElementById('detail-cat').textContent = p.cat;
+  document.getElementById('detail-breadcrumb-name').textContent = p.name;
+  document.getElementById('detail-cat-badge').textContent = p.cat;
+  document.getElementById('detail-img').textContent = p.emoji;
+  document.getElementById('detail-img').style.fontSize = '120px';
+  document.getElementById('detail-rating').innerHTML = '★'.repeat(Math.floor(p.rating)) + '☆'.repeat(5-Math.floor(p.rating)) + ` ${p.rating} (${p.reviews} reviews) · Seller: ${p.seller}`;
+  document.getElementById('detail-price').textContent = '₹' + p.price.toLocaleString('en-IN');
+  document.getElementById('detail-price-was').textContent = '₹' + p.mrp.toLocaleString('en-IN');
+  document.getElementById('detail-discount').textContent = Math.round((p.mrp-p.price)/p.mrp*100) + '% off';
+  document.getElementById('detail-desc').textContent = p.desc;
+  document.getElementById('qty-display').textContent = 1;
+  showPage('product');
+}
+
+function changeQty(d) {
+  currentQty = Math.max(1, Math.min(10, currentQty + d));
+  document.getElementById('qty-display').textContent = currentQty;
+}
+
+function filterCat(cat, btn) {
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const filtered = cat === 'all' ? PRODUCTS : PRODUCTS.filter(p => p.cat === cat);
+  document.getElementById('section-heading').textContent = cat === 'all' ? '🏺 Featured Pottery' : `🏺 ${cat}`;
+  renderProducts(filtered);
+  showPage('home');
+}
+
+function searchProducts() {
+  const q = document.getElementById('search-input').value.toLowerCase();
+  if (!q) { renderProducts(PRODUCTS); return; }
+  renderProducts(PRODUCTS.filter(p => p.name.toLowerCase().includes(q) || p.cat.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q)));
+  document.getElementById('section-heading').textContent = `🔍 Results for "${q}"`;
+}
+
+// ============== CART ==============
+function addToCart(id, qty=1) {
+  const p = PRODUCTS.find(pr => pr.id === id);
+  if (!p) return;
+  const existing = cart.find(c => c.id === id);
+  if (existing) existing.qty += qty;
+  else cart.push({...p, qty});
+  saveCart();
+  toast(`${p.name.slice(0,30)}... added to cart 🛒`);
+}
+
+function addToCartDetail() {
+  if (!currentProduct) return;
+  addToCart(currentProduct.id, currentQty);
+}
+
+function buyNow() {
+  if (!currentProduct) return;
+  addToCart(currentProduct.id, currentQty);
+  showPage('payment');
+}
+
+function removeFromCart(id) {
+  cart = cart.filter(c => c.id !== id);
+  saveCart();
+  renderCart();
+}
+
+function updateCartQty(id, qty) {
+  const item = cart.find(c => c.id === id);
+  if (item) { item.qty = Math.max(1, qty); }
+  saveCart();
+  renderCart();
+}
+
+function saveCart() {
+  DB.set('cart_' + currentUser.email, cart);
+  updateCartBadge();
+}
+
+function updateCartBadge() {
+  const total = cart.reduce((s, c) => s + c.qty, 0);
+  document.getElementById('cart-badge').textContent = total;
+}
+
+function getCartTotal() { return cart.reduce((s, c) => s + c.price * c.qty, 0); }
+function getCartMRP() { return cart.reduce((s, c) => s + c.mrp * c.qty, 0); }
+
+function renderCart() {
+  const el = document.getElementById('cart-items-list');
+  const summary = document.getElementById('cart-summary-box');
+  if (!cart.length) {
+    el.innerHTML = `<div class="empty-state"><div class="big-emoji">🛒</div><p style="font-size:18px;font-weight:700;margin-bottom:8px">Your cart is empty</p><p>Discover beautiful pottery and add them to your cart</p><button class="btn-primary" style="max-width:200px;margin:20px auto 0;display:block" onclick="goHome()">Shop Now</button></div>`;
+    summary.innerHTML = '';
+    return;
+  }
+  el.innerHTML = cart.map(item => `
+    <div class="cart-item">
+      <div class="cart-emoji">${item.emoji}</div>
+      <div class="cart-details">
+        <div class="cart-name">${item.name}</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px">Seller: ${item.seller}</div>
+        <div class="cart-price">₹${(item.price * item.qty).toLocaleString('en-IN')}</div>
+        <div class="cart-qty">
+          <button class="qty-btn" onclick="updateCartQty(${item.id}, ${item.qty-1})">−</button>
+          <span style="font-weight:700;min-width:24px;text-align:center">${item.qty}</span>
+          <button class="qty-btn" onclick="updateCartQty(${item.id}, ${item.qty+1})">+</button>
+          <button class="cart-remove" onclick="removeFromCart(${item.id})">✕ Remove</button>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:13px;color:var(--muted);text-decoration:line-through">₹${(item.mrp*item.qty).toLocaleString('en-IN')}</div>
+        <div style="color:var(--green);font-size:12px;font-weight:700">Save ₹${((item.mrp-item.price)*item.qty).toLocaleString('en-IN')}</div>
+      </div>
+    </div>
+  `).join('');
+  const total = getCartTotal(), mrp = getCartMRP(), savings = mrp - total, delivery = total >= 999 ? 0 : 99;
+  summary.innerHTML = `
+    <div class="order-summary">
+      <h3>Order Summary</h3>
+      <div class="summary-row"><span>Price (${cart.reduce((s,c)=>s+c.qty,0)} items)</span><span>₹${mrp.toLocaleString('en-IN')}</span></div>
+      <div class="summary-row"><span>Discount</span><span style="color:var(--green)">−₹${savings.toLocaleString('en-IN')}</span></div>
+      <div class="summary-row"><span>Delivery</span><span style="color:var(--green)">${delivery === 0 ? 'FREE' : '₹'+delivery}</span></div>
+      <div class="summary-total"><span>Total Amount</span><span>₹${(total+delivery).toLocaleString('en-IN')}</span></div>
+      <div style="color:var(--green);font-size:13px;font-weight:700;margin-top:8px">You save ₹${savings.toLocaleString('en-IN')} on this order 🎉</div>
+      <button class="btn-primary" style="margin-top:16px" onclick="showPage('payment')">Proceed to Checkout →</button>
+    </div>
+  `;
+}
+
+// ============== PAYMENT ==============
+let selectedPayment = 'upi';
+function selectPayment(el, type) {
+  selectedPayment = type;
+  document.querySelectorAll('.payment-option').forEach(o => o.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('card-fields').classList.add('hidden');
+  document.getElementById('upi-field').classList.add('hidden');
+  if (type === 'card') document.getElementById('card-fields').classList.remove('hidden');
+  if (type === 'upi') document.getElementById('upi-field').classList.remove('hidden');
+}
+
+function renderPaymentSummary() {
+  const total = getCartTotal(), mrp = getCartMRP(), savings = mrp - total, delivery = total >= 999 ? 0 : 99;
+  document.getElementById('payment-summary').innerHTML = `
+    <h3 style="font-size:18px;font-weight:800;margin-bottom:16px;padding-bottom:12px;border-bottom:1.5px solid var(--border)">Order Summary</h3>
+    ${cart.map(item => `<div style="display:flex;gap:10px;margin-bottom:10px;font-size:13px"><span style="font-size:22px">${item.emoji}</span><div style="flex:1"><div style="font-weight:600">${item.name.slice(0,30)}...</div><div style="color:var(--muted)">Qty: ${item.qty}</div></div><div style="font-weight:700">₹${(item.price*item.qty).toLocaleString('en-IN')}</div></div>`).join('')}
+    <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:12px">
+      <div class="summary-row"><span>Subtotal</span><span>₹${mrp.toLocaleString('en-IN')}</span></div>
+      <div class="summary-row"><span>Discount</span><span style="color:var(--green)">−₹${savings.toLocaleString('en-IN')}</span></div>
+      <div class="summary-row"><span>Delivery</span><span style="color:var(--green)">${delivery === 0 ? 'FREE' : '₹'+delivery}</span></div>
+      <div class="summary-total"><span>Total</span><span>₹${(total+delivery).toLocaleString('en-IN')}</span></div>
+    </div>
+    <button class="btn-primary" style="margin-top:16px" onclick="placeOrder()">✅ Place Order</button>
+    <div style="margin-top:10px;text-align:center;font-size:12px;color:var(--muted)">🔒 Secure & Encrypted</div>
+  `;
+}
+
+// Watch payment page
+const payObs = new MutationObserver(() => {
+  if (!document.getElementById('section-payment').classList.contains('hidden')) {
+    const u = DB.get('users') || {};
+    const user = u[currentUser?.email] || {};
+    document.getElementById('pay-name').value = user.name || '';
+    document.getElementById('pay-phone').value = user.phone || '';
+    document.getElementById('pay-addr').value = user.address || '';
+    renderPaymentSummary();
+  }
+});
+payObs.observe(document.getElementById('section-payment'), {attributes:true, attributeFilter:['class']});
+
+function placeOrder() {
+  const name = document.getElementById('pay-name').value.trim();
+  const addr = document.getElementById('pay-addr').value.trim();
+  const city = document.getElementById('pay-city').value.trim();
+  const pin = document.getElementById('pay-pin').value.trim();
+  if (!name || !addr || !city || !pin) { toast('Please fill all delivery details'); return; }
+  const orderId = 'PE' + Date.now().toString().slice(-8);
+  const orders = DB.get('orders_' + currentUser.email) || [];
+  const total = getCartTotal() + (getCartTotal() >= 999 ? 0 : 99);
+  orders.unshift({
+    id: orderId, items: [...cart], total, payMethod: selectedPayment,
+    address: `${name}, ${addr}, ${city} - ${pin}`, date: new Date().toLocaleDateString('en-IN'),
+    status: 'Processing'
+  });
+  DB.set('orders_' + currentUser.email, orders);
+  cart = [];
+  saveCart();
+  document.getElementById('order-id-display').textContent = orderId;
+  showPage('success');
+}
+
+// ============== ORDERS ==============
+function renderOrders() {
+  const orders = DB.get('orders_' + currentUser.email) || [];
+  const el = document.getElementById('orders-list-container');
+  if (!orders.length) {
+    el.innerHTML = `<div class="empty-state"><div class="big-emoji">📦</div><p style="font-size:18px;font-weight:700;margin-bottom:8px">No orders yet</p><p>Explore our pottery collection and place your first order!</p><button class="btn-primary" style="max-width:200px;margin:20px auto 0;display:block" onclick="goHome()">Shop Now</button></div>`;
+    return;
+  }
+  el.innerHTML = `<div class="orders-list">${orders.map(o => `
+    <div class="order-card">
+      <div class="order-header">
+        <div><div style="font-weight:800;font-size:16px">Order #${o.id}</div><div style="font-size:13px;color:var(--muted);margin-top:2px">Placed on ${o.date}</div></div>
+        <span class="status-badge ${o.status==='Delivered'?'status-delivered':'status-processing'}">${o.status}</span>
+      </div>
+      <div style="display:flex;gap:12px;overflow-x:auto;padding-bottom:8px">${o.items.map(item=>`<div style="text-align:center;min-width:70px"><div style="font-size:36px">${item.emoji}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${item.name.slice(0,15)}...</div><div style="font-size:12px;font-weight:700">×${item.qty}</div></div>`).join('')}</div>
+      <div style="border-top:1px solid var(--border);padding-top:10px;display:flex;justify-content:space-between;align-items:center">
+        <div style="font-size:13px;color:var(--muted)">📍 ${o.address.slice(0,40)}...</div>
+        <div style="font-weight:800;color:var(--clay-dark)">₹${o.total.toLocaleString('en-IN')}</div>
+      </div>
+    </div>
+  `).join('')}</div>`;
+}
+
+// ============== PROFILE ==============
+function renderProfile() {
+  const users = DB.get('users') || {};
+  const u = users[currentUser.email] || currentUser;
+  const initials = u.name.split(' ').map(n=>n[0]).join('').toUpperCase().slice(0,2);
+  document.getElementById('profile-avatar-lg').textContent = initials;
+  document.getElementById('profile-name-lg').textContent = u.name;
+  document.getElementById('profile-email-lg').textContent = u.email;
+  document.getElementById('edit-name').value = u.name;
+  document.getElementById('edit-email').value = u.email;
+  document.getElementById('edit-phone').value = u.phone || '';
+  document.getElementById('edit-address').value = u.address || '';
+  const orders = DB.get('orders_' + currentUser.email) || [];
+  const totalItems = orders.reduce((s,o) => s + o.items.reduce((si,i)=>si+i.qty,0), 0);
+  const totalSpent = orders.reduce((s,o) => s + o.total, 0);
+  document.getElementById('stat-orders').textContent = orders.length;
+  document.getElementById('stat-items').textContent = totalItems;
+  document.getElementById('stat-spent').textContent = '₹'+totalSpent.toLocaleString('en-IN');
+}
+
+function saveProfile() {
+  const users = DB.get('users') || {};
+  users[currentUser.email].name = document.getElementById('edit-name').value.trim();
+  users[currentUser.email].phone = document.getElementById('edit-phone').value.trim();
+  users[currentUser.email].address = document.getElementById('edit-address').value.trim();
+  DB.set('users', users);
+  currentUser = users[currentUser.email];
+  DB.set('current_user', currentUser);
+  updateHeader();
+  toast('Profile updated successfully ✅');
+}
+</script>
+</body>
+</html>
